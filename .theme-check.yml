@@ -1,0 +1,6 @@
+extends: theme-check:recommended
+
+# These repositories are modules copied into a merchant theme. Some files are
+# rendered by the host theme, so theme-check cannot see a static reference.
+OrphanedSnippet:
+  enabled: false

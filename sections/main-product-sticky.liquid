@@ -1,0 +1,250 @@
+{%- liquid
+  assign current_variant = product.selected_or_first_available_variant
+
+  case section.settings.media_ratio
+    when '1/1'
+      assign ratio_value = '1 / 1'
+    when '3/4'
+      assign ratio_value = '3 / 4'
+    when '16/9'
+      assign ratio_value = '16 / 9'
+    else
+      assign ratio_value = '4 / 5'
+  endcase
+-%}
+
+{%- if product != blank -%}
+  {{ 'sticky-product-gallery.css' | asset_url | stylesheet_tag }}
+  <script src="{{ 'sticky-product-gallery.js' | asset_url }}" defer></script>
+
+  <sticky-product
+    class="spg section-{{ section.id }}"
+    data-sticky="{{ section.settings.enable_sticky }}"
+    style="--spg-ratio: {{ ratio_value }}; --spg-offset: {{ section.settings.sticky_offset }}px;"
+  >
+    <div class="spg__inner">
+      <div class="spg__gallery">
+        {%- if product.media.size > 1 -%}
+          <div class="spg__thumbs" role="group" aria-label="Product media thumbnails">
+            {%- for media in product.media -%}
+              {%- assign thumb_alt = media.alt | default: product.title -%}
+              <button
+                type="button"
+                class="spg__thumb{% if forloop.first %} is-active{% endif %}"
+                data-spg-thumb="{{ media.id }}"
+                aria-label="Show media {{ forloop.index }} of {{ product.media.size }}"
+                {% if forloop.first %}aria-current="true"{% endif %}
+              >
+                {{
+                  media.preview_image
+                  | image_url: width: 160
+                  | image_tag:
+                    loading: 'lazy',
+                    widths: '80, 120, 160',
+                    sizes: '80px',
+                    alt: thumb_alt
+                }}
+              </button>
+            {%- endfor -%}
+          </div>
+        {%- endif -%}
+
+        <div class="spg__media" data-spg-media tabindex="0" role="region" aria-label="Product media">
+          {%- for media in product.media -%}
+            {%- assign media_loading = 'lazy' -%}
+            {%- if forloop.first -%}{%- assign media_loading = 'eager' -%}{%- endif -%}
+            {%- assign media_alt = media.alt | default: product.title -%}
+
+            <div
+              class="spg__media-item"
+              id="spg-media-{{ section.id }}-{{ media.id }}"
+              data-media-id="{{ media.id }}"
+            >
+              {%- case media.media_type -%}
+                {%- when 'image' -%}
+                  {{
+                    media
+                    | image_url: width: 1800
+                    | image_tag:
+                      class: 'spg__image',
+                      loading: media_loading,
+                      widths: '480, 768, 1024, 1440, 1800',
+                      sizes: '(min-width: 990px) 55vw, 100vw',
+                      alt: media_alt
+                  }}
+                {%- when 'video' -%}
+                  {{ media | video_tag: class: 'spg__video', controls: true, playsinline: true, preload: 'metadata' }}
+                {%- when 'external_video' -%}
+                  {{ media | external_video_tag: class: 'spg__video' }}
+                {%- when 'model' -%}
+                  {{ media | model_viewer_tag: class: 'spg__model' }}
+              {%- endcase -%}
+            </div>
+          {%- else -%}
+            <div class="spg__media-item spg__media-item--placeholder" aria-hidden="true"></div>
+          {%- endfor -%}
+        </div>
+      </div>
+
+      <div class="spg__info">
+        <div class="spg__info-inner">
+          {%- if section.settings.show_vendor and product.vendor != blank -%}
+            <p class="spg__vendor">{{ product.vendor | escape }}</p>
+          {%- endif -%}
+
+          <h1 class="spg__title">{{ product.title | escape }}</h1>
+
+          <div class="spg__price" data-spg-price>
+            <span class="spg__price-current" data-spg-price-current>
+              {{- current_variant.price | money -}}
+            </span>
+            <s
+              class="spg__price-compare"
+              data-spg-price-compare
+              {% unless current_variant.compare_at_price > current_variant.price %}hidden{% endunless %}
+            >
+              {{- current_variant.compare_at_price | money -}}
+            </s>
+          </div>
+
+          {%- unless product.has_only_default_variant -%}
+            <div class="spg__options" data-spg-options>
+              {%- for option in product.options_with_values -%}
+                <fieldset class="spg__option">
+                  <legend class="spg__option-name">{{ option.name | escape }}</legend>
+                  <div class="spg__option-values">
+                    {%- for value in option.values -%}
+                      <label class="spg__pill">
+                        <input
+                          type="radio"
+                          name="option-{{ section.id }}-{{ option.position }}"
+                          value="{{ value | escape }}"
+                          data-spg-option
+                          data-option-position="{{ option.position }}"
+                          {% if option.selected_value == value %}checked{% endif %}
+                        >
+                        <span>{{ value | escape }}</span>
+                      </label>
+                    {%- endfor -%}
+                  </div>
+                </fieldset>
+              {%- endfor -%}
+            </div>
+          {%- endunless -%}
+
+          <form action="{{ routes.cart_add_url }}" method="post" class="spg__form" data-spg-form>
+            <input type="hidden" name="id" value="{{ current_variant.id }}" data-spg-variant-id>
+
+            <div class="spg__buy">
+              <div class="spg__qty">
+                <label for="spg-qty-{{ section.id }}">Quantity</label>
+                <input
+                  id="spg-qty-{{ section.id }}"
+                  type="number"
+                  name="quantity"
+                  value="1"
+                  min="1"
+                  inputmode="numeric"
+                  autocomplete="off"
+                >
+              </div>
+
+              <button
+                type="submit"
+                class="spg__add"
+                data-spg-add
+                {% unless current_variant.available %}disabled{% endunless %}
+              >
+                <span data-spg-add-text>
+                  {%- if current_variant.available -%}Add to cart{%- else -%}Sold out{%- endif -%}
+                </span>
+              </button>
+            </div>
+
+            <p class="spg__status" data-spg-status role="status" aria-live="polite"></p>
+          </form>
+
+          {%- if section.settings.show_sku -%}
+            <p class="spg__sku" data-spg-sku>
+              SKU: <span>{{ current_variant.sku | default: '—' }}</span>
+            </p>
+          {%- endif -%}
+
+          {%- if product.description != blank -%}
+            <div class="spg__description">{{ product.description }}</div>
+          {%- endif -%}
+
+          <ul class="spg__facts">
+            <li>Free shipping over $75 (demo copy)</li>
+            <li>30-day returns (demo copy)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <script type="application/json" data-spg-variants>
+      {{ product.variants | json }}
+    </script>
+
+    <script type="application/json" data-spg-variant-media>
+      {
+        {%- for variant in product.variants -%}
+          "{{ variant.id }}": {{ variant.featured_media.id | default: product.featured_media.id | json }}{% unless forloop.last %},{% endunless %}
+        {%- endfor -%}
+      }
+    </script>
+  </sticky-product>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Sticky product gallery",
+  "tag": "section",
+  "class": "section-sticky-product",
+  "enabled_on": {
+    "templates": ["product"]
+  },
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "enable_sticky",
+      "label": "Stick product information on desktop",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "sticky_offset",
+      "label": "Sticky offset",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "default": 24
+    },
+    {
+      "type": "select",
+      "id": "media_ratio",
+      "label": "Media aspect ratio",
+      "options": [
+        { "value": "4/5", "label": "4:5" },
+        { "value": "1/1", "label": "1:1" },
+        { "value": "3/4", "label": "3:4" },
+        { "value": "16/9", "label": "16:9" }
+      ],
+      "default": "4/5"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_vendor",
+      "label": "Show vendor",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_sku",
+      "label": "Show SKU",
+      "default": false
+    }
+  ]
+}
+{% endschema %}

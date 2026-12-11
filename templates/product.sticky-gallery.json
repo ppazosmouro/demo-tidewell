@@ -1,0 +1,17 @@
+{
+  "sections": {
+    "main": {
+      "type": "main-product-sticky",
+      "settings": {
+        "enable_sticky": true,
+        "sticky_offset": 24,
+        "media_ratio": "1/1",
+        "show_vendor": true,
+        "show_sku": false
+      }
+    }
+  },
+  "order": [
+    "main"
+  ]
+}
