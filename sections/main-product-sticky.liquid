@@ -1,16 +1,14 @@
 {%- liquid
   assign current_variant = product.selected_or_first_available_variant
-
-  case section.settings.media_ratio
-    when '1/1'
-      assign ratio_value = '1 / 1'
-    when '3/4'
-      assign ratio_value = '3 / 4'
-    when '16/9'
-      assign ratio_value = '16 / 9'
-    else
-      assign ratio_value = '4 / 5'
-  endcase
+  assign compare_price = current_variant.compare_at_price
+  assign has_compare = false
+  if compare_price > current_variant.price
+    assign has_compare = true
+  endif
+  assign subtitle = product.type
+  if subtitle == blank
+    assign subtitle = product.vendor
+  endif
 -%}
 
 {%- if product != blank -%}
@@ -18,166 +16,295 @@
   <script src="{{ 'sticky-product-gallery.js' | asset_url }}" defer></script>
 
   <sticky-product
-    class="spg section-{{ section.id }}"
+    class="tidewell section-{{ section.id }}"
     data-sticky="{{ section.settings.enable_sticky }}"
-    style="--spg-ratio: {{ ratio_value }}; --spg-offset: {{ section.settings.sticky_offset }}px;"
+    style="--tidewell-offset: {{ section.settings.sticky_offset }}px;"
   >
-    <div class="spg__inner">
-      <div class="spg__gallery">
-        {%- if product.media.size > 1 -%}
-          <div class="spg__thumbs" role="group" aria-label="Product media thumbnails">
-            {%- for media in product.media -%}
-              {%- assign thumb_alt = media.alt | default: product.title -%}
-              <button
-                type="button"
-                class="spg__thumb{% if forloop.first %} is-active{% endif %}"
-                data-spg-thumb="{{ media.id }}"
-                aria-label="Show media {{ forloop.index }} of {{ product.media.size }}"
-                {% if forloop.first %}aria-current="true"{% endif %}
-              >
-                {{
-                  media.preview_image
-                  | image_url: width: 160
-                  | image_tag:
-                    loading: 'lazy',
-                    widths: '80, 120, 160',
-                    sizes: '80px',
-                    alt: thumb_alt
-                }}
-              </button>
-            {%- endfor -%}
-          </div>
-        {%- endif -%}
-
-        <div class="spg__media" data-spg-media tabindex="0" role="region" aria-label="Product media">
+    <div class="tidewell__inner">
+      <div class="tidewell__gallery">
+        <div class="tidewell__media" data-spg-media tabindex="0" role="region" aria-label="Product media">
           {%- for media in product.media -%}
             {%- assign media_loading = 'lazy' -%}
             {%- if forloop.first -%}{%- assign media_loading = 'eager' -%}{%- endif -%}
             {%- assign media_alt = media.alt | default: product.title -%}
 
             <div
-              class="spg__media-item"
-              id="spg-media-{{ section.id }}-{{ media.id }}"
+              class="tidewell__shot{% if forloop.first %} is-featured{% endif %}"
+              id="tidewell-media-{{ section.id }}-{{ media.id }}"
               data-media-id="{{ media.id }}"
             >
               {%- case media.media_type -%}
                 {%- when 'image' -%}
                   {{
                     media
-                    | image_url: width: 1800
+                    | image_url: width: 1600
                     | image_tag:
-                      class: 'spg__image',
+                      class: 'tidewell__image',
                       loading: media_loading,
-                      widths: '480, 768, 1024, 1440, 1800',
-                      sizes: '(min-width: 990px) 55vw, 100vw',
+                      widths: '480, 720, 960, 1280, 1600',
+                      sizes: '(min-width: 990px) 32vw, 50vw',
                       alt: media_alt
                   }}
                 {%- when 'video' -%}
-                  {{ media | video_tag: class: 'spg__video', controls: true, playsinline: true, preload: 'metadata' }}
+                  {{ media | video_tag: class: 'tidewell__video', controls: true, playsinline: true, preload: 'metadata' }}
                 {%- when 'external_video' -%}
-                  {{ media | external_video_tag: class: 'spg__video' }}
+                  {{ media | external_video_tag: class: 'tidewell__video' }}
                 {%- when 'model' -%}
-                  {{ media | model_viewer_tag: class: 'spg__model' }}
+                  {{ media | model_viewer_tag: class: 'tidewell__model' }}
               {%- endcase -%}
             </div>
           {%- else -%}
-            <div class="spg__media-item spg__media-item--placeholder" aria-hidden="true"></div>
+            <div class="tidewell__shot tidewell__shot--placeholder is-featured" aria-hidden="true"></div>
           {%- endfor -%}
         </div>
       </div>
 
-      <div class="spg__info">
-        <div class="spg__info-inner">
-          {%- if section.settings.show_vendor and product.vendor != blank -%}
-            <p class="spg__vendor">{{ product.vendor | escape }}</p>
-          {%- endif -%}
-
-          <h1 class="spg__title">{{ product.title | escape }}</h1>
-
-          <div class="spg__price" data-spg-price>
-            <span class="spg__price-current" data-spg-price-current>
-              {{- current_variant.price | money -}}
-            </span>
-            <s
-              class="spg__price-compare"
-              data-spg-price-compare
-              {% unless current_variant.compare_at_price > current_variant.price %}hidden{% endunless %}
-            >
-              {{- current_variant.compare_at_price | money -}}
-            </s>
+      <div class="tidewell__info">
+        <div class="tidewell__info-inner">
+          <div class="tidewell__rating" aria-label="Rated 4.9 out of 5 from 54 reviews">
+            <span class="tidewell__stars" aria-hidden="true">★★★★★</span>
+            <span class="tidewell__rating-value">4.9</span>
+            <span class="tidewell__rating-count">54 reviews</span>
           </div>
 
+          <h1 class="tidewell__title">{{ product.title | escape }}</h1>
+
+          {%- if subtitle != blank -%}
+            <p class="tidewell__subtitle">{{ subtitle | escape }}</p>
+          {%- endif -%}
+
+          <div class="tidewell__price{% if has_compare %} is-sale{% endif %}" data-spg-price>
+            <div class="tidewell__price-block">
+              <span class="tidewell__price-label">Sale price</span>
+              <span class="tidewell__price-current" data-spg-price-current>
+                {{- current_variant.price | money -}}
+              </span>
+            </div>
+            <div class="tidewell__price-block tidewell__price-block--compare" data-spg-compare-block {% unless has_compare %}hidden{% endunless %}>
+              <span class="tidewell__price-label">Regular price</span>
+              <s class="tidewell__price-compare" data-spg-price-compare>
+                {{- compare_price | money -}}
+              </s>
+            </div>
+          </div>
+
+          <p class="tidewell__shipping">Free nationwide shipping on demo orders.</p>
+
           {%- unless product.has_only_default_variant -%}
-            <div class="spg__options" data-spg-options>
+            <div class="tidewell__options" data-spg-options>
               {%- for option in product.options_with_values -%}
-                <fieldset class="spg__option">
-                  <legend class="spg__option-name">{{ option.name | escape }}</legend>
-                  <div class="spg__option-values">
-                    {%- for value in option.values -%}
-                      <label class="spg__pill">
-                        <input
-                          type="radio"
-                          name="option-{{ section.id }}-{{ option.position }}"
-                          value="{{ value | escape }}"
-                          data-spg-option
-                          data-option-position="{{ option.position }}"
-                          {% if option.selected_value == value %}checked{% endif %}
-                        >
-                        <span>{{ value | escape }}</span>
-                      </label>
-                    {%- endfor -%}
-                  </div>
-                </fieldset>
+                {%- assign option_key = option.name | downcase -%}
+                {%- assign option_index = option.position | minus: 1 -%}
+                {%- if option_key contains 'color' or option_key contains 'colour' -%}
+                  <fieldset class="tidewell__option tidewell__option--swatches">
+                    <legend class="tidewell__option-name">
+                      {{ option.name | escape }}:
+                      <span data-spg-color-label>{{ option.selected_value | escape }}</span>
+                    </legend>
+                    <div class="tidewell__swatches">
+                      {%- for value in option.values -%}
+                        {%- assign swatch_variant = nil -%}
+                        {%- for variant in product.variants -%}
+                          {%- if variant.options[option_index] == value -%}
+                            {%- assign swatch_variant = variant -%}
+                            {%- break -%}
+                          {%- endif -%}
+                        {%- endfor -%}
+                        {%- assign swatch_media = swatch_variant.featured_media | default: product.featured_media -%}
+                        <label class="tidewell__swatch">
+                          <input
+                            type="radio"
+                            name="option-{{ section.id }}-{{ option.position }}"
+                            value="{{ value | escape }}"
+                            data-spg-option
+                            data-option-position="{{ option.position }}"
+                            {% if option.selected_value == value %}checked{% endif %}
+                          >
+                          <span class="tidewell__swatch-tile">
+                            {%- if swatch_media != blank -%}
+                              {{
+                                swatch_media
+                                | image_url: width: 180
+                                | image_tag:
+                                  loading: 'lazy',
+                                  widths: '90, 140, 180',
+                                  sizes: '72px',
+                                  alt: value
+                              }}
+                            {%- else -%}
+                              <span class="tidewell__swatch-fallback"></span>
+                            {%- endif -%}
+                            <span class="visually-hidden">{{ value | escape }}</span>
+                          </span>
+                        </label>
+                      {%- endfor -%}
+                    </div>
+                  </fieldset>
+                {%- else -%}
+                  <fieldset class="tidewell__option">
+                    <legend class="tidewell__option-name">{{ option.name | escape }}</legend>
+                    <div class="tidewell__values">
+                      {%- for value in option.values -%}
+                        <label class="tidewell__value">
+                          <input
+                            type="radio"
+                            name="option-{{ section.id }}-{{ option.position }}"
+                            value="{{ value | escape }}"
+                            data-spg-option
+                            data-option-position="{{ option.position }}"
+                            {% if option.selected_value == value %}checked{% endif %}
+                          >
+                          <span>{{ value | escape }}</span>
+                        </label>
+                      {%- endfor -%}
+                    </div>
+                  </fieldset>
+                {%- endif -%}
               {%- endfor -%}
             </div>
           {%- endunless -%}
 
-          <form action="{{ routes.cart_add_url }}" method="post" class="spg__form" data-spg-form>
-            <input type="hidden" name="id" value="{{ current_variant.id }}" data-spg-variant-id>
-
-            <div class="spg__buy">
-              <div class="spg__qty">
-                <label for="spg-qty-{{ section.id }}">Quantity</label>
-                <input
-                  id="spg-qty-{{ section.id }}"
-                  type="number"
-                  name="quantity"
-                  value="1"
-                  min="1"
-                  inputmode="numeric"
-                  autocomplete="off"
-                >
-              </div>
-
-              <button
-                type="submit"
-                class="spg__add"
-                data-spg-add
-                {% unless current_variant.available %}disabled{% endunless %}
+          <div class="tidewell__qty">
+            <label class="tidewell__qty-label" for="tidewell-qty-{{ section.id }}">Quantity</label>
+            <div class="tidewell__stepper">
+              <button type="button" data-tidewell-qty-minus aria-label="Decrease quantity">−</button>
+              <input
+                id="tidewell-qty-{{ section.id }}"
+                type="number"
+                name="quantity"
+                value="1"
+                min="1"
+                max="99"
+                inputmode="numeric"
+                autocomplete="off"
+                form="tidewell-form-{{ section.id }}"
+                data-tidewell-qty
               >
-                <span data-spg-add-text>
-                  {%- if current_variant.available -%}Add to cart{%- else -%}Sold out{%- endif -%}
-                </span>
-              </button>
+              <button type="button" data-tidewell-qty-plus aria-label="Increase quantity">+</button>
             </div>
+          </div>
 
-            <p class="spg__status" data-spg-status role="status" aria-live="polite"></p>
+          <div class="tidewell__trust">
+            <div class="tidewell__trust-item">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 3c2.2 1.7 4.7 2.4 7 2.5v5.2c0 4.4-2.7 8.1-7 10.3-4.3-2.2-7-5.9-7-10.3V5.5C7.3 5.4 9.8 4.7 12 3Z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M9.2 12.1l1.8 1.8 3.8-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span>3-year<br>guarantee</span>
+            </div>
+            <div class="tidewell__trust-item">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M2 6h11v10H2zM13 9h4.4l3.6 3.5V16h-8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                <circle cx="6.5" cy="17.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                <circle cx="17" cy="17.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              </svg>
+              <span>Free shipping<br>&amp; returns</span>
+            </div>
+          </div>
+
+          <form id="tidewell-form-{{ section.id }}" action="{{ routes.cart_add_url }}" method="post" class="tidewell__form" data-spg-form>
+            <input type="hidden" name="id" value="{{ current_variant.id }}" data-spg-variant-id>
+            <button
+              type="submit"
+              class="tidewell__add"
+              data-spg-add
+              {% unless current_variant.available %}disabled{% endunless %}
+            >
+              <span data-spg-add-text>
+                {%- if current_variant.available -%}Add to bag{%- else -%}Sold out{%- endif -%}
+              </span>
+            </button>
           </form>
 
+          <p class="tidewell__status" data-spg-status role="status" aria-live="polite"></p>
+
+          <div class="tidewell__tabs" role="tablist" aria-label="Product highlights">
+            <button
+              type="button"
+              class="tidewell__tab is-active"
+              id="tidewell-tab-hydration-{{ section.id }}"
+              role="tab"
+              aria-selected="true"
+              aria-controls="tidewell-panel-hydration-{{ section.id }}"
+              data-spg-tab="hydration"
+            >
+              Hydration
+            </button>
+            <button
+              type="button"
+              class="tidewell__tab"
+              id="tidewell-tab-performance-{{ section.id }}"
+              role="tab"
+              aria-selected="false"
+              aria-controls="tidewell-panel-performance-{{ section.id }}"
+              data-spg-tab="performance"
+              tabindex="-1"
+            >
+              Performance
+            </button>
+            <button
+              type="button"
+              class="tidewell__tab"
+              id="tidewell-tab-insulation-{{ section.id }}"
+              role="tab"
+              aria-selected="false"
+              aria-controls="tidewell-panel-insulation-{{ section.id }}"
+              data-spg-tab="insulation"
+              tabindex="-1"
+            >
+              Insulation
+            </button>
+          </div>
+
+          <div class="tidewell__panels">
+            <div
+              class="tidewell__panel"
+              id="tidewell-panel-hydration-{{ section.id }}"
+              role="tabpanel"
+              aria-labelledby="tidewell-tab-hydration-{{ section.id }}"
+              data-spg-panel="hydration"
+            >
+              <p>{{ product.description | default: 'A double-wall bottle that keeps water cold all day.' | strip_html }}</p>
+            </div>
+            <div
+              class="tidewell__panel"
+              id="tidewell-panel-performance-{{ section.id }}"
+              role="tabpanel"
+              aria-labelledby="tidewell-tab-performance-{{ section.id }}"
+              data-spg-panel="performance"
+              hidden
+            >
+              <p>Wide mouth, leak-proof lid and a powder-coated grip that stays put in wet hands.</p>
+            </div>
+            <div
+              class="tidewell__panel"
+              id="tidewell-panel-insulation-{{ section.id }}"
+              role="tabpanel"
+              aria-labelledby="tidewell-tab-insulation-{{ section.id }}"
+              data-spg-panel="insulation"
+              hidden
+            >
+              <p>Double-wall vacuum insulation keeps drinks cold for 24 hours and hot for 12.</p>
+            </div>
+          </div>
+
+          <details class="tidewell__details">
+            <summary>What's included &amp; specs</summary>
+            <div class="tidewell__details-body">
+              <p><strong>Included:</strong> one insulated bottle, one leak-proof lid and one carry loop.</p>
+              <dl>
+                <div><dt>Capacity</dt><dd>32 oz / 950 ml</dd></div>
+                <div><dt>Material</dt><dd>18/8 stainless steel</dd></div>
+                <div><dt>Care</dt><dd>Hand wash the body, lid is dishwasher safe</dd></div>
+              </dl>
+            </div>
+          </details>
+
           {%- if section.settings.show_sku -%}
-            <p class="spg__sku" data-spg-sku>
-              SKU: <span>{{ current_variant.sku | default: '—' }}</span>
+            <p class="tidewell__sku" data-spg-sku>
+              SKU: <span>{{ current_variant.sku | default: 'TW-32' }}</span>
             </p>
           {%- endif -%}
-
-          {%- if product.description != blank -%}
-            <div class="spg__description">{{ product.description }}</div>
-          {%- endif -%}
-
-          <ul class="spg__facts">
-            <li>Free shipping over $75 (demo copy)</li>
-            <li>30-day returns (demo copy)</li>
-          </ul>
         </div>
       </div>
     </div>
@@ -198,9 +325,9 @@
 
 {% schema %}
 {
-  "name": "Sticky product gallery",
+  "name": "Tidewell product page",
   "tag": "section",
-  "class": "section-sticky-product",
+  "class": "section-tidewell-product",
   "enabled_on": {
     "templates": ["product"]
   },
@@ -220,24 +347,6 @@
       "step": 4,
       "unit": "px",
       "default": 24
-    },
-    {
-      "type": "select",
-      "id": "media_ratio",
-      "label": "Media aspect ratio",
-      "options": [
-        { "value": "4/5", "label": "4:5" },
-        { "value": "1/1", "label": "1:1" },
-        { "value": "3/4", "label": "3:4" },
-        { "value": "16/9", "label": "16:9" }
-      ],
-      "default": "4/5"
-    },
-    {
-      "type": "checkbox",
-      "id": "show_vendor",
-      "label": "Show vendor",
-      "default": true
     },
     {
       "type": "checkbox",
