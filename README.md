@@ -1,26 +1,35 @@
-# Tidewell — Variant-Aware Sticky Gallery Page
+# Tidewell — Variant-Aware Hydration Buy Box
 
 > Fictional, clean-room Shopify demo. No client code, copy, assets, names,
 > domains or commercial data are included. The visual system is original; only
 > the interaction pattern is inspired by the reference storefront.
 
-A hydration product page that uses the sticky gallery pattern with a brighter palette. Colour variants are tied to their own media, so choosing a finish updates the gallery as well as the price.
+A hydration product page with a two-column layout: stacked, ratio-locked product
+media on the left and a sticky buy box on the right. Colour variants are tied to
+their own media, so choosing a finish updates the gallery as well as the price.
 
 ## Problem
 
-Drinkware is sold in several finishes, but customers cannot tell which image belongs to the selected colour. A long gallery plus a distant buy box makes variant selection slower on mobile.
+Drinkware is sold in several finishes, but customers cannot tell which image
+belongs to the selected colour. A long gallery plus a distant buy box makes
+variant selection slower on mobile.
 
 ## Solution
 
-The sticky gallery section is themed for hydration and configured for variant-aware media. Each variant can carry its own featured image, and the section switches the gallery when the option changes.
+The product section is themed for hydration and configured for variant-aware
+media. Each variant can carry its own featured image, and the section reorders
+the gallery when the option changes. Tabs, accordions and a quantity stepper keep
+the buy box compact.
 
 ## Features
 
-- Variant-aware media: each colour can show its own image.
-- Sticky information column on desktop.
-- Scroll-synced thumbnails.
+- Variant-aware media: each colour shows its own image.
+- Sticky buy box on desktop with a configurable offset.
+- Image swatches for colour options with a live label.
+- Rating summary, sale price and regular price blocks.
+- Quantity stepper wired to the add-to-cart form.
+- Trust icons, hydration tabs and a specs accordion.
 - Cart AJAX add-to-cart with a polite status message.
-- Rounded media and pill controls for a friendly hydration brand.
 - Alternate product template included.
 
 ## Technologies
