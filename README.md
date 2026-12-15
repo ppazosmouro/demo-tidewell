@@ -105,6 +105,12 @@ The repository itself is a module, not a complete theme, so `shopify theme dev`
 must run against a theme checkout that contains a layout and templates.
 `shopify theme check` can run in the repository directly.
 
+## Live preview
+
+[Open the product page preview on the development store](https://test-dev-fbkmpaiv.myshopify.com/products/32oz-insulated-bottle?preview_theme_id=146251382847) — the storefront is password-protected; request access to view the preview.
+
+---
+
 ## Screenshots
 
 Capture on the neutral development store. Do not show client names, domains,
